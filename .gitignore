@@ -1,0 +1,42 @@
+# Environment
+.env
+.env.*
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Data (large files, download via prepare.py)
+data/raw/
+data/processed/
+data/cache/
+
+# Experiment artifacts
+run.log
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Must survive git reset (agent reverts)
+results.tsv
+run.log
+CLAUDE.md
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Original research doc (not part of the system)
+gemeni_research_results.md
+.ruff_cache/
+intraday/catboost_info/
+.claude/
