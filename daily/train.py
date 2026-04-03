@@ -27,7 +27,7 @@ import time
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import RobustScaler
+from sklearn.preprocessing import StandardScaler
 
 from prepare import load_all_data, evaluate_cross_validated
 
@@ -424,8 +424,8 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     train_y = ((train_clean["target"].values + 1) / 2).astype(int)
     val_X = np.nan_to_num(val_clean[feature_cols].values.astype(np.float32))
 
-    # RobustScaler: less sensitive to outliers in VIX/vol features
-    scaler = RobustScaler()
+    # Standardize features for logistic regression
+    scaler = StandardScaler()
     train_X = scaler.fit_transform(train_X)
     val_X = scaler.transform(val_X)
 
