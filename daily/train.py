@@ -459,9 +459,9 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     boll_extreme = (val_boll > 0.9) & (predictions > 0) | (val_boll < 0.1) & (predictions < 0)
     confidences = np.where(boll_extreme, 0.0, confidences)
 
-    # VIX graduated dampening: reduce position size as volatility rises
-    vix_dampen = np.where(val_vix > 30, 0.4, np.where(val_vix > 25, 0.7, 1.0))
-    confidences = confidences * vix_dampen
+    # VIX crisis dampening: reduce position size in extreme volatility
+    high_vix = val_vix > 30
+    confidences = np.where(high_vix, confidences * 0.5, confidences)
 
     # Pad to match val_raw length (some rows dropped by dropna)
     full_preds = np.zeros(len(val_raw))
