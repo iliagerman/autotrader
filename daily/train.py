@@ -434,9 +434,13 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         m.fit(train_X[:, valid_idx_sub], train_y)
         all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
     val_proba = np.mean(all_proba, axis=0)
+    proba_std = np.std(all_proba, axis=0)
     predictions = np.where(val_proba > 0.5, 1, -1)
     raw_conf = np.abs(val_proba - 0.5) * 2
-    confidences = np.where(raw_conf >= CONFIDENCE_THRESHOLD, raw_conf, 0.0)
+    # Reduce confidence when models disagree (std > 0.05 starts reducing)
+    agreement_factor = np.clip(1.0 - proba_std * 10, 0.0, 1.0)
+    confidences = raw_conf * agreement_factor
+    confidences = np.where(confidences >= CONFIDENCE_THRESHOLD, confidences, 0.0)
 
     # Gap reversal filter: zero confidence when prediction follows the gap direction
     # (gap > 0 AND predict up) or (gap < 0 AND predict down) → skip these
