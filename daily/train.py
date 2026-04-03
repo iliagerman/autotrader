@@ -49,7 +49,6 @@ MODEL_PARAMS = {
     "solver": "lbfgs",
     "max_iter": 1000,
     "random_state": 42,
-    "class_weight": "balanced",  # Correct for SPY bullish bias in training
 }
 
 
