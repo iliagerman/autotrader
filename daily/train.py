@@ -458,11 +458,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     boll_extreme = (val_boll > 0.9) & (predictions > 0) | (val_boll < 0.1) & (predictions < 0)
     confidences = np.where(boll_extreme, 0.0, confidences)
 
-    # Previous day return reversal filter: skip continuation after large moves (>1%)
-    val_prev = val_clean["prev_day_return"].values[:len(predictions)]
-    prev_continuation = (val_prev > 0.01) & (predictions > 0) | (val_prev < -0.01) & (predictions < 0)
-    confidences = np.where(prev_continuation, 0.0, confidences)
-
     # Pad to match val_raw length (some rows dropped by dropna)
     full_preds = np.zeros(len(val_raw))
     full_confs = np.zeros(len(val_raw))
