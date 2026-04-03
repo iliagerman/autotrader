@@ -429,9 +429,15 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     train_X = scaler.fit_transform(train_X)
     val_X = scaler.transform(val_X)
 
-    # Gentle noise injection: improve robustness without hurting signal
-    rng = np.random.RandomState(42)
-    train_X = train_X + rng.randn(*train_X.shape) * 0.02
+    # Noise augmentation: 3 copies of training data with different noise patterns
+    augmented_X = []
+    augmented_y = []
+    for seed in [42, 43, 44]:
+        rng = np.random.RandomState(seed)
+        augmented_X.append(train_X + rng.randn(*train_X.shape) * 0.02)
+        augmented_y.append(train_y)
+    train_X = np.vstack(augmented_X)
+    train_y = np.concatenate(augmented_y)
 
     # Diverse feature-subset ensemble: 3 models with different feature groups
     # Each model sees a different subset for genuine prediction diversity
