@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 # CONFIGURATION — The agent tunes these
 # ════════════════════════════════════════════════════════
 
-CONFIDENCE_THRESHOLD = 0.05
+CONFIDENCE_THRESHOLD = 0.03
 USE_OPTIONS = True  # Options trading mode — MUST stay True
 BANKROLL = 10000.0
 HOURLY_EVAL = True  # Enable hourly re-evaluation in backtester
