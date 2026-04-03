@@ -439,7 +439,7 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     raw_conf = np.abs(val_proba - 0.5) * 2
     # Reduce confidence when models disagree (std > 0.05 starts reducing)
     agreement_factor = np.clip(1.0 - proba_std * 10, 0.0, 1.0)
-    confidences = (raw_conf ** 2) * agreement_factor
+    confidences = raw_conf * agreement_factor
     confidences = np.where(confidences >= CONFIDENCE_THRESHOLD, confidences, 0.0)
 
     # Gap reversal filter: zero confidence when prediction follows the gap direction
