@@ -442,10 +442,11 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     confidences = raw_conf * agreement_factor
     confidences = np.where(confidences >= CONFIDENCE_THRESHOLD, confidences, 0.0)
 
-    # Gap reversal filter: zero confidence when prediction follows the gap direction
-    # (gap > 0 AND predict up) or (gap < 0 AND predict down) → skip these
+    # VIX-adaptive gap filter: wider threshold in high vol, tighter in calm
     val_gaps = val_clean["gap"].values[:len(predictions)]
-    gap_continuation = (val_gaps > 0.002) & (predictions > 0) | (val_gaps < -0.002) & (predictions < 0)
+    val_vix = val_clean["vix"].values[:len(predictions)]
+    gap_threshold = 0.002 * np.clip(val_vix / 20.0, 0.5, 2.0)  # 0.1% to 0.4%
+    gap_continuation = (val_gaps > gap_threshold) & (predictions > 0) | (val_gaps < -gap_threshold) & (predictions < 0)
     confidences = np.where(gap_continuation, 0.0, confidences)
 
     # Zscore filter: skip only extreme overextension continuation (z > 2.0)
