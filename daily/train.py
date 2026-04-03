@@ -44,7 +44,7 @@ BANKROLL = 10000.0
 HOURLY_EVAL = True  # Enable hourly re-evaluation in backtester
 
 MODEL_PARAMS = {
-    "C": 0.02,  # L2 regularization (slightly less for feature subsets)
+    "C": 0.022,  # L2 regularization (slightly looser with noise injection)
     "penalty": "l2",
     "solver": "lbfgs",
     "max_iter": 1000,
