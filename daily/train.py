@@ -412,8 +412,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     scaler = StandardScaler()
     train_X = scaler.fit_transform(train_X)
     val_X = scaler.transform(val_X)
-    # Clip extreme values to prevent outlier-driven predictions
-    val_X = np.clip(val_X, -3.0, 3.0)
 
     # Diverse feature-subset ensemble: 3 models with different feature groups
     # Each model sees a different subset for genuine prediction diversity
