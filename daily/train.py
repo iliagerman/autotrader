@@ -453,7 +453,7 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         m = LogisticRegression(**params)
         m.fit(train_X[:, valid_idx_sub], train_y)
         all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
-    val_proba = np.median(all_proba, axis=0)
+    val_proba = np.mean(all_proba, axis=0)
     proba_std = np.std(all_proba, axis=0)
     predictions = np.where(val_proba > 0.5, 1, -1)
     raw_conf = np.abs(val_proba - 0.5) * 2
