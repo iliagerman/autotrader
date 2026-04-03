@@ -242,7 +242,7 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
     # ── Global risk composite: average of available overnight signals ──
     # Combines multiple noisy signals into one cleaner feature
     global_signals = []
-    for col in ["europe_return", "japan_return", "btc_return", "oil_return"]:
+    for col in ["europe_return", "japan_return", "btc_return", "oil_return", "usdjpy_return"]:
         if col in out.columns:
             global_signals.append(out[col].fillna(0))
     if global_signals:
