@@ -26,6 +26,7 @@ import time
 
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
@@ -441,6 +442,17 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     agreement_factor = np.clip(1.0 - proba_std * 10, 0.0, 1.0)
     confidences = raw_conf * agreement_factor
     confidences = np.where(confidences >= CONFIDENCE_THRESHOLD, confidences, 0.0)
+
+    # GBM stump confirmation: halve confidence when GBM disagrees with LogReg
+    gbm = GradientBoostingClassifier(
+        n_estimators=5, max_depth=1, learning_rate=0.1,
+        subsample=0.8, random_state=42,
+    )
+    gbm.fit(train_X, train_y)
+    gbm_proba = gbm.predict_proba(val_X)[:, 1]
+    gbm_pred = np.where(gbm_proba > 0.5, 1, -1)
+    gbm_disagrees = gbm_pred != predictions
+    confidences = np.where(gbm_disagrees, confidences * 0.3, confidences)
 
     # VIX-adaptive gap filter: wider threshold in high vol, tighter in calm
     val_gaps = val_clean["gap"].values[:len(predictions)]
