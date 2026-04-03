@@ -454,12 +454,9 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     zscore_extreme = (val_zscore > 2.0) & (predictions > 0) | (val_zscore < -2.0) & (predictions < 0)
     confidences = np.where(zscore_extreme, 0.0, confidences)
 
-    # Bollinger extremity filter: VIX-adaptive threshold
-    # In high VIX (>20), relax to 0.95/0.05 since extreme positions more common
+    # Bollinger extremity filter: skip continuation when price at Bollinger band edge
     val_boll = val_clean["bollinger_position"].values[:len(predictions)]
-    boll_hi = np.where(val_vix > 20, 0.95, 0.9)
-    boll_lo = np.where(val_vix > 20, 0.05, 0.1)
-    boll_extreme = (val_boll > boll_hi) & (predictions > 0) | (val_boll < boll_lo) & (predictions < 0)
+    boll_extreme = (val_boll > 0.9) & (predictions > 0) | (val_boll < 0.1) & (predictions < 0)
     confidences = np.where(boll_extreme, 0.0, confidences)
 
     # VIX crisis dampening: reduce position size in extreme volatility
