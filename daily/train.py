@@ -428,6 +428,7 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         [0, 1, 2, 3, 4, 7, 10, 11, 12],   # gap, vix, prev_day_return, realized_vol_5d, zscore_20d, open_vs_prev_range, global_risk, vix_vol, vix_x_rvol
         [0, 3, 5, 6, 7, 8, 9],    # gap, realized_vol_5d, bollinger_position, vix_change_5d, open_vs_prev_range, gap_x_vix_change, vol_risk_premium
         [0, 1, 2, 5, 6, 7, 10],   # gap, vix, prev_day_return, bollinger_position, vix_change_5d, open_vs_prev_range, global_risk
+        [0, 1, 10, 12],           # gap, vix, global_risk, vix_x_rvol — macro regime detector
     ]
     # If hourly features present, append them to each subset
     if hourly:
@@ -446,7 +447,7 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     predictions = np.where(val_proba > 0.5, 1, -1)
     raw_conf = np.abs(val_proba - 0.5) * 2
     # Reduce confidence when models disagree (std > 0.05 starts reducing)
-    agreement_factor = np.clip(1.0 - proba_std * 10, 0.0, 1.0)
+    agreement_factor = np.clip(1.0 - proba_std * 8, 0.0, 1.0)
     confidences = raw_conf * agreement_factor
     confidences = np.where(confidences >= CONFIDENCE_THRESHOLD, confidences, 0.0)
 
