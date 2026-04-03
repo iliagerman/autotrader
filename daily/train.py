@@ -38,13 +38,13 @@ logger = logging.getLogger(__name__)
 # CONFIGURATION — The agent tunes these
 # ════════════════════════════════════════════════════════
 
-CONFIDENCE_THRESHOLD = 0.05
+CONFIDENCE_THRESHOLD = 0.10
 USE_OPTIONS = True  # Options trading mode — MUST stay True
 BANKROLL = 10000.0
 HOURLY_EVAL = True  # Enable hourly re-evaluation in backtester
 
 MODEL_PARAMS = {
-    "C": 0.02,  # L2 regularization (slightly less for feature subsets)
+    "C": 0.01,  # Strong L2 regularization for stability
     "penalty": "l2",
     "solver": "lbfgs",
     "max_iter": 1000,
