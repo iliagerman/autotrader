@@ -454,11 +454,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     zscore_extreme = (val_zscore > 2.0) & (predictions > 0) | (val_zscore < -2.0) & (predictions < 0)
     confidences = np.where(zscore_extreme, 0.0, confidences)
 
-    # Bollinger extremity filter: skip continuation when price at Bollinger band edge
-    val_boll = val_clean["bollinger_position"].values[:len(predictions)]
-    boll_extreme = (val_boll > 0.9) & (predictions > 0) | (val_boll < 0.1) & (predictions < 0)
-    confidences = np.where(boll_extreme, 0.0, confidences)
-
     # Pad to match val_raw length (some rows dropped by dropna)
     full_preds = np.zeros(len(val_raw))
     full_confs = np.zeros(len(val_raw))
