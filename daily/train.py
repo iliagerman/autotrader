@@ -429,10 +429,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     train_X = scaler.fit_transform(train_X)
     val_X = scaler.transform(val_X)
 
-    # Clip extreme values to +/-3 std to reduce outlier impact
-    train_X = np.clip(train_X, -3.0, 3.0)
-    val_X = np.clip(val_X, -3.0, 3.0)
-
     # Gentle noise injection: improve robustness without hurting signal
     rng = np.random.RandomState(42)
     train_X = train_X + rng.randn(*train_X.shape) * 0.02
