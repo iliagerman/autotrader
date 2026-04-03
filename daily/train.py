@@ -169,7 +169,7 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
     out["vol_risk_premium"] = prev_vix / 100 / np.sqrt(252) - out["realized_vol_5d"]
 
     # VIX volatility: how volatile is VIX itself (volatility of volatility)
-    out["vix_vol"] = out["vix_change_1d"].rolling(5).std()
+    out["vix_vol"] = out["vix_change_1d"].rolling(10).std()
 
     # ── VIX regime flag ──
     out["vix_extreme"] = (prev_vix > 25).astype(float)
