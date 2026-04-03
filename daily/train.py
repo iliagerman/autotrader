@@ -253,6 +253,9 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
     else:
         out["global_risk"] = 0.0
 
+    # Global risk magnitude: big overnight moves = uncertainty (direction-agnostic)
+    out["global_risk_abs"] = out["global_risk"].abs()
+
     return out
 
 
@@ -274,6 +277,7 @@ def get_feature_columns(hourly: bool = False) -> list[str]:
         "vol_risk_premium",
         "global_risk",
         "vix_vol",
+        "global_risk_abs",
     ]
     if hourly:
         base += [
@@ -419,10 +423,10 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
 
     # Diverse feature-subset ensemble: 3 models with different feature groups
     # Each model sees a different subset for genuine prediction diversity
-    n_base = 12  # number of base (non-hourly) features
+    n_base = 13  # number of base (non-hourly) features
     feature_subsets = [
         [0, 1, 2, 3, 4, 7, 10, 11],   # gap, vix, prev_day_return, realized_vol_5d, zscore_20d, open_vs_prev_range, global_risk, vix_vol
-        [0, 3, 5, 6, 7, 8, 9],    # gap, realized_vol_5d, bollinger_position, vix_change_5d, open_vs_prev_range, gap_x_vix_change, vol_risk_premium
+        [0, 3, 5, 6, 7, 8, 9, 12],    # gap, realized_vol_5d, bollinger_position, vix_change_5d, open_vs_prev_range, gap_x_vix_change, vol_risk_premium, global_risk_abs
         [0, 1, 2, 5, 6, 7, 10],   # gap, vix, prev_day_return, bollinger_position, vix_change_5d, open_vs_prev_range, global_risk
     ]
     # If hourly features present, append them to each subset
