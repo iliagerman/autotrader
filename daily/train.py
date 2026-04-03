@@ -239,14 +239,10 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
     if "move_change" in out.columns:
         out["move_change_feat"] = out["move_change"]
 
-    # ── Global risk composite: average of available overnight signals ──
-    # Combines multiple noisy signals into one cleaner feature
-    global_signals = []
-    for col in ["europe_return", "japan_return", "btc_return", "oil_return"]:
-        if col in out.columns:
-            global_signals.append(out[col].fillna(0))
-    if global_signals:
-        out["global_risk"] = sum(global_signals) / len(global_signals)
+    # ── Global risk: use Europe return as primary signal ──
+    # European session is the most recent pre-US data and most correlated with SPY
+    if "europe_return" in out.columns:
+        out["global_risk"] = out["europe_return"].fillna(0)
     else:
         out["global_risk"] = 0.0
 
