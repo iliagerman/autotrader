@@ -429,10 +429,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     train_X = scaler.fit_transform(train_X)
     val_X = scaler.transform(val_X)
 
-    # Gentle noise injection: improve robustness without hurting signal
-    rng = np.random.RandomState(42)
-    train_X = train_X + rng.randn(*train_X.shape) * 0.02
-
     # Diverse feature-subset ensemble: 3 models with different feature groups
     # Each model sees a different subset for genuine prediction diversity
     n_base = 15  # number of base (non-hourly) features
@@ -446,12 +442,15 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         hourly_indices = list(range(n_base, len(feature_cols)))
         feature_subsets = [s + hourly_indices for s in feature_subsets]
 
+    # Per-model noise injection: each model gets different noise for ensemble diversity
     all_proba = []
-    for subset_idx in feature_subsets:
+    for model_i, subset_idx in enumerate(feature_subsets):
         valid_idx_sub = [i for i in subset_idx if i < train_X.shape[1]]
+        rng = np.random.RandomState(42 + model_i)
+        noisy_train = train_X[:, valid_idx_sub] + rng.randn(train_X.shape[0], len(valid_idx_sub)) * 0.02
         params = {**MODEL_PARAMS}
         m = LogisticRegression(**params)
-        m.fit(train_X[:, valid_idx_sub], train_y)
+        m.fit(noisy_train, train_y)
         all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
     val_proba = np.mean(all_proba, axis=0)
     proba_std = np.std(all_proba, axis=0)
