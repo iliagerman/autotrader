@@ -449,10 +449,9 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     gap_continuation = (val_gaps > gap_threshold) & (predictions > 0) | (val_gaps < -gap_threshold) & (predictions < 0)
     confidences = np.where(gap_continuation, 0.0, confidences)
 
-    # VIX-adaptive zscore filter: wider threshold in high vol (z-scores naturally wider)
+    # Zscore filter: skip only extreme overextension continuation (z > 2.0)
     val_zscore = val_clean["zscore_20d"].values[:len(predictions)]
-    zscore_threshold = 2.0 * np.clip(val_vix / 20.0, 0.75, 1.5)
-    zscore_extreme = (val_zscore > zscore_threshold) & (predictions > 0) | (val_zscore < -zscore_threshold) & (predictions < 0)
+    zscore_extreme = (val_zscore > 2.0) & (predictions > 0) | (val_zscore < -2.0) & (predictions < 0)
     confidences = np.where(zscore_extreme, 0.0, confidences)
 
     # Bollinger extremity filter: skip continuation when price at Bollinger band edge
