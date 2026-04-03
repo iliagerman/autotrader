@@ -429,10 +429,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     train_X = scaler.fit_transform(train_X)
     val_X = scaler.transform(val_X)
 
-    # Noise injection regularization: prevent overfitting to exact feature values
-    rng = np.random.RandomState(42)
-    train_X = train_X + rng.randn(*train_X.shape) * 0.05
-
     # Diverse feature-subset ensemble: 3 models with different feature groups
     # Each model sees a different subset for genuine prediction diversity
     n_base = 15  # number of base (non-hourly) features
