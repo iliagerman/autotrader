@@ -463,12 +463,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     high_vix = val_vix > 30
     confidences = np.where(high_vix, confidences * 0.5, confidences)
 
-    # MOVE spike dampening: bond vol spike = broader market stress
-    if "move_change" in val_clean.columns:
-        val_move = val_clean["move_change"].values[:len(predictions)]
-        move_spike = val_move > 0.02  # >2% daily increase in bond vol
-        confidences = np.where(move_spike, confidences * 0.7, confidences)
-
     # Pad to match val_raw length (some rows dropped by dropna)
     full_preds = np.zeros(len(val_raw))
     full_confs = np.zeros(len(val_raw))
