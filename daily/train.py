@@ -180,9 +180,6 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
     # Realized vol squared: extreme realized vol has different effect than moderate
     out["rvol_squared"] = out["realized_vol_5d"] ** 2
 
-    # VIX change squared: large VIX moves (either direction) mean different regime
-    out["vix_change_squared"] = out["vix_change_5d"] ** 2
-
     # ── VIX regime flag ──
     out["vix_extreme"] = (prev_vix > 25).astype(float)
 
@@ -289,7 +286,6 @@ def get_feature_columns(hourly: bool = False) -> list[str]:
         "vix_x_rvol",
         "vix_squared",
         "rvol_squared",
-        "vix_change_squared",
     ]
     if hourly:
         base += [
@@ -435,10 +431,10 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
 
     # Diverse feature-subset ensemble: 3 models with different feature groups
     # Each model sees a different subset for genuine prediction diversity
-    n_base = 16  # number of base (non-hourly) features
+    n_base = 15  # number of base (non-hourly) features
     feature_subsets = [
         [0, 1, 2, 3, 4, 7, 10, 11, 12, 13, 14],   # gap, vix, prev_day_return, realized_vol_5d, zscore_20d, open_vs_prev_range, global_risk, vix_vol, vix_x_rvol, vix_squared, rvol_squared
-        [0, 3, 5, 6, 7, 8, 9, 15],    # gap, realized_vol_5d, bollinger_position, vix_change_5d, open_vs_prev_range, gap_x_vix_change, vol_risk_premium, vix_change_squared
+        [0, 3, 5, 6, 7, 8, 9],    # gap, realized_vol_5d, bollinger_position, vix_change_5d, open_vs_prev_range, gap_x_vix_change, vol_risk_premium
         [0, 1, 2, 5, 6, 7, 10],   # gap, vix, prev_day_return, bollinger_position, vix_change_5d, open_vs_prev_range, global_risk
     ]
     # If hourly features present, append them to each subset
