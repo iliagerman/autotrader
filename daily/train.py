@@ -409,6 +409,9 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         combined_featured = pd.concat([train_hourly, val_hourly], ignore_index=True)
 
     train_featured = combined_featured.iloc[:n_train].copy()
+    # Truncate training to most recent 750 days — old regime data hurts
+    if len(train_featured) > 750:
+        train_featured = train_featured.iloc[-750:].reset_index(drop=True)
     val_featured = combined_featured.iloc[n_train:].reset_index(drop=True)
 
     feature_cols = get_feature_columns(hourly=hourly)
