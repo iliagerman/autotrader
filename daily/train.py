@@ -26,6 +26,7 @@ import time
 
 import numpy as np
 import pandas as pd
+import lightgbm as lgb
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
@@ -427,12 +428,22 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         feature_subsets = [s + hourly_indices for s in feature_subsets]
 
     all_proba = []
-    for subset_idx in feature_subsets:
+    for i_sub, subset_idx in enumerate(feature_subsets):
         valid_idx_sub = [i for i in subset_idx if i < train_X.shape[1]]
-        params = {**MODEL_PARAMS}
-        m = LogisticRegression(**params)
-        m.fit(train_X[:, valid_idx_sub], train_y)
-        all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
+        if i_sub == 1:
+            # LightGBM stump for subset 1: captures non-linear interactions
+            m = lgb.LGBMClassifier(
+                num_leaves=4, n_estimators=10, min_child_samples=100,
+                learning_rate=0.1, subsample=0.8, colsample_bytree=1.0,
+                reg_alpha=1.0, reg_lambda=1.0, random_state=42, verbose=-1,
+            )
+            m.fit(train_X[:, valid_idx_sub], train_y)
+            all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
+        else:
+            params = {**MODEL_PARAMS}
+            m = LogisticRegression(**params)
+            m.fit(train_X[:, valid_idx_sub], train_y)
+            all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
     val_proba = np.mean(all_proba, axis=0)
     proba_std = np.std(all_proba, axis=0)
     predictions = np.where(val_proba > 0.5, 1, -1)
