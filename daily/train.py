@@ -431,7 +431,7 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
 
     # Gentle noise injection: improve robustness without hurting signal
     rng = np.random.RandomState(42)
-    train_X = train_X + rng.randn(*train_X.shape) * 0.02
+    train_X = train_X + rng.randn(*train_X.shape) * 0.025
 
     # Diverse feature-subset ensemble: 3 models with different feature groups
     # Each model sees a different subset for genuine prediction diversity
