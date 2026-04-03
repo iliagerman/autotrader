@@ -26,8 +26,7 @@ import time
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import StandardScaler
+import lightgbm as lgb
 
 from prepare import load_all_data, evaluate_cross_validated
 
@@ -44,11 +43,20 @@ BANKROLL = 10000.0
 HOURLY_EVAL = True  # Enable hourly re-evaluation in backtester
 
 MODEL_PARAMS = {
-    "C": 0.02,  # L2 regularization (slightly less for feature subsets)
-    "penalty": "l2",
-    "solver": "lbfgs",
-    "max_iter": 1000,
+    "objective": "binary",
+    "metric": "binary_logloss",
+    "boosting_type": "gbdt",
+    "num_leaves": 15,
+    "max_depth": 4,
+    "learning_rate": 0.05,
+    "n_estimators": 200,
+    "min_child_samples": 30,
+    "subsample": 0.7,
+    "colsample_bytree": 0.7,
+    "reg_alpha": 0.1,
+    "reg_lambda": 1.0,
     "random_state": 42,
+    "verbose": -1,
 }
 
 
@@ -408,38 +416,14 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     train_y = ((train_clean["target"].values + 1) / 2).astype(int)
     val_X = np.nan_to_num(val_clean[feature_cols].values.astype(np.float32))
 
-    # Standardize features for logistic regression
-    scaler = StandardScaler()
-    train_X = scaler.fit_transform(train_X)
-    val_X = scaler.transform(val_X)
+    # Train LightGBM
+    model = lgb.LGBMClassifier(**MODEL_PARAMS)
+    model.fit(train_X, train_y)
+    val_proba = model.predict_proba(val_X)[:, 1]
 
-    # Diverse feature-subset ensemble: 3 models with different feature groups
-    # Each model sees a different subset for genuine prediction diversity
-    n_base = 11  # number of base (non-hourly) features
-    feature_subsets = [
-        [0, 1, 2, 3, 4, 7, 10],   # gap, vix, prev_day_return, realized_vol_5d, zscore_20d, open_vs_prev_range, global_risk
-        [0, 3, 5, 6, 7, 8, 9],    # gap, realized_vol_5d, bollinger_position, vix_change_5d, open_vs_prev_range, gap_x_vix_change, zscore_x_bollinger
-        [0, 1, 2, 5, 6, 7, 10],   # gap, vix, prev_day_return, bollinger_position, vix_change_5d, open_vs_prev_range, global_risk
-    ]
-    # If hourly features present, append them to each subset
-    if hourly:
-        hourly_indices = list(range(n_base, len(feature_cols)))
-        feature_subsets = [s + hourly_indices for s in feature_subsets]
-
-    all_proba = []
-    for subset_idx in feature_subsets:
-        valid_idx_sub = [i for i in subset_idx if i < train_X.shape[1]]
-        params = {**MODEL_PARAMS}
-        m = LogisticRegression(**params)
-        m.fit(train_X[:, valid_idx_sub], train_y)
-        all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
-    val_proba = np.mean(all_proba, axis=0)
-    proba_std = np.std(all_proba, axis=0)
     predictions = np.where(val_proba > 0.5, 1, -1)
     raw_conf = np.abs(val_proba - 0.5) * 2
-    # Reduce confidence when models disagree (std > 0.05 starts reducing)
-    agreement_factor = np.clip(1.0 - proba_std * 10, 0.0, 1.0)
-    confidences = raw_conf * agreement_factor
+    confidences = raw_conf
     confidences = np.where(confidences >= CONFIDENCE_THRESHOLD, confidences, 0.0)
 
     # Gap reversal filter: zero confidence when prediction follows the gap direction
