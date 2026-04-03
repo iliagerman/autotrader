@@ -239,14 +239,17 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
     if "move_change" in out.columns:
         out["move_change_feat"] = out["move_change"]
 
-    # ── Global risk composite: average of available overnight signals ──
-    # Combines multiple noisy signals into one cleaner feature
-    global_signals = []
-    for col in ["europe_return", "japan_return", "btc_return", "oil_return"]:
+    # ── Global risk composite: weighted average of overnight signals ──
+    # Europe gets higher weight (0.4) as most correlated with US session
+    global_weights = {"europe_return": 0.4, "japan_return": 0.2, "btc_return": 0.2, "oil_return": 0.2}
+    weighted_sum = 0.0
+    total_weight = 0.0
+    for col, w in global_weights.items():
         if col in out.columns:
-            global_signals.append(out[col].fillna(0))
-    if global_signals:
-        out["global_risk"] = sum(global_signals) / len(global_signals)
+            weighted_sum = weighted_sum + out[col].fillna(0) * w
+            total_weight += w
+    if total_weight > 0:
+        out["global_risk"] = weighted_sum / total_weight
     else:
         out["global_risk"] = 0.0
 
