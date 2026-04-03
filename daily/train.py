@@ -434,12 +434,17 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         hourly_indices = list(range(n_base, len(feature_cols)))
         feature_subsets = [s + hourly_indices for s in feature_subsets]
 
+    # Recency weighting: recent samples matter more (half-life = 500 trading days ~2yr)
+    n_samples = len(train_X)
+    decay = np.exp(-np.arange(n_samples)[::-1] * np.log(2) / 500)
+    sample_weights = decay / decay.mean()  # normalize to mean=1
+
     all_proba = []
     for subset_idx in feature_subsets:
         valid_idx_sub = [i for i in subset_idx if i < train_X.shape[1]]
         params = {**MODEL_PARAMS}
         m = LogisticRegression(**params)
-        m.fit(train_X[:, valid_idx_sub], train_y)
+        m.fit(train_X[:, valid_idx_sub], train_y, sample_weight=sample_weights)
         all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
     val_proba = np.mean(all_proba, axis=0)
     proba_std = np.std(all_proba, axis=0)
