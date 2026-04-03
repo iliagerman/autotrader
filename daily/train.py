@@ -171,6 +171,9 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
     # VIX volatility: how volatile is VIX itself (volatility of volatility)
     out["vix_vol"] = out["vix_change_1d"].rolling(5).std()
 
+    # VIX * realized vol interaction: confirms crisis when both agree
+    out["vix_x_rvol"] = out["vix"] * out["realized_vol_5d"]
+
     # ── VIX regime flag ──
     out["vix_extreme"] = (prev_vix > 25).astype(float)
 
@@ -274,6 +277,7 @@ def get_feature_columns(hourly: bool = False) -> list[str]:
         "vol_risk_premium",
         "global_risk",
         "vix_vol",
+        "vix_x_rvol",
     ]
     if hourly:
         base += [
@@ -419,9 +423,9 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
 
     # Diverse feature-subset ensemble: 3 models with different feature groups
     # Each model sees a different subset for genuine prediction diversity
-    n_base = 12  # number of base (non-hourly) features
+    n_base = 13  # number of base (non-hourly) features
     feature_subsets = [
-        [0, 1, 2, 3, 4, 7, 10, 11],   # gap, vix, prev_day_return, realized_vol_5d, zscore_20d, open_vs_prev_range, global_risk, vix_vol
+        [0, 1, 2, 3, 4, 7, 10, 11, 12],   # gap, vix, prev_day_return, realized_vol_5d, zscore_20d, open_vs_prev_range, global_risk, vix_vol, vix_x_rvol
         [0, 3, 5, 6, 7, 8, 9],    # gap, realized_vol_5d, bollinger_position, vix_change_5d, open_vs_prev_range, gap_x_vix_change, vol_risk_premium
         [0, 1, 2, 5, 6, 7, 10],   # gap, vix, prev_day_return, bollinger_position, vix_change_5d, open_vs_prev_range, global_risk
     ]
