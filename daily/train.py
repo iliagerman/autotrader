@@ -463,11 +463,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     high_vix = val_vix > 30
     confidences = np.where(high_vix, confidences * 0.5, confidences)
 
-    # Global risk filter: dampen bullish bets when overnight markets crashing
-    val_global = val_clean["global_risk"].values[:len(predictions)]
-    global_crash = (val_global < -0.01) & (predictions > 0)
-    confidences = np.where(global_crash, confidences * 0.5, confidences)
-
     # Pad to match val_raw length (some rows dropped by dropna)
     full_preds = np.zeros(len(val_raw))
     full_confs = np.zeros(len(val_raw))
