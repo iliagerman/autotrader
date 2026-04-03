@@ -427,9 +427,10 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         feature_subsets = [s + hourly_indices for s in feature_subsets]
 
     all_proba = []
-    for subset_idx in feature_subsets:
-        valid_idx_sub = [i for i in subset_idx if i < train_X.shape[1]]
-        params = {**MODEL_PARAMS}
+    c_values = [0.01, 0.02, 0.04]  # Different regularization per subset
+    for i, subset_idx in enumerate(feature_subsets):
+        valid_idx_sub = [j for j in subset_idx if j < train_X.shape[1]]
+        params = {**MODEL_PARAMS, "C": c_values[i]}
         m = LogisticRegression(**params)
         m.fit(train_X[:, valid_idx_sub], train_y)
         all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
