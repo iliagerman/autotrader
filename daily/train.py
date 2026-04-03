@@ -458,13 +458,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     boll_extreme = (val_boll > 0.9) & (predictions > 0) | (val_boll < 0.1) & (predictions < 0)
     confidences = np.where(boll_extreme, 0.0, confidences)
 
-    # VIX regime scaling: reduce exposure in high-volatility environments
-    # This targets worst-fold drawdown from crisis periods (2020, 2022)
-    val_vix = val_clean["vix"].values[:len(predictions)]
-    vix_scale = np.where(val_vix > 30, 0.2,
-                np.where(val_vix > 22, 0.5, 1.0))
-    confidences = confidences * vix_scale
-
     # Pad to match val_raw length (some rows dropped by dropna)
     full_preds = np.zeros(len(val_raw))
     full_confs = np.zeros(len(val_raw))
