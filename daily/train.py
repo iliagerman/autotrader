@@ -479,6 +479,11 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     boll_extreme = (val_boll > 0.9) & (predictions > 0) | (val_boll < 0.1) & (predictions < 0)
     confidences = np.where(boll_extreme, 0.0, confidences)
 
+    # Global risk contrarian dampening: reduce confidence when predicting against strong overnight signals
+    val_global = val_clean["global_risk"].values[:len(predictions)]
+    global_contrarian = ((val_global < -0.005) & (predictions > 0)) | ((val_global > 0.005) & (predictions < 0))
+    confidences = np.where(global_contrarian, confidences * 0.5, confidences)
+
     # VIX crisis dampening: reduce position size in extreme volatility
     high_vix = val_vix > 30
     confidences = np.where(high_vix, confidences * 0.5, confidences)
