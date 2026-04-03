@@ -408,6 +408,11 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     train_y = ((train_clean["target"].values + 1) / 2).astype(int)
     val_X = np.nan_to_num(val_clean[feature_cols].values.astype(np.float32))
 
+    # Recency-weighted training: recent data gets more weight
+    n_samples = len(train_X)
+    decay = 1.5
+    sample_weights = np.exp(-decay * np.arange(n_samples)[::-1] / n_samples)
+
     # Standardize features for logistic regression
     scaler = StandardScaler()
     train_X = scaler.fit_transform(train_X)
@@ -431,7 +436,7 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         valid_idx_sub = [i for i in subset_idx if i < train_X.shape[1]]
         params = {**MODEL_PARAMS}
         m = LogisticRegression(**params)
-        m.fit(train_X[:, valid_idx_sub], train_y)
+        m.fit(train_X[:, valid_idx_sub], train_y, sample_weight=sample_weights)
         all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
     val_proba = np.mean(all_proba, axis=0)
     proba_std = np.std(all_proba, axis=0)
