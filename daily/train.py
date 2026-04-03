@@ -257,6 +257,9 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
     for col in ["europe_return", "japan_return", "btc_return", "oil_return"]:
         if col in out.columns:
             global_signals.append(out[col].fillna(0))
+    # Gold is a safe-haven: gold up = risk off, so invert the signal
+    if "gold_fut_return" in out.columns:
+        global_signals.append(-out["gold_fut_return"].fillna(0))
     if global_signals:
         out["global_risk"] = sum(global_signals) / len(global_signals)
     else:
