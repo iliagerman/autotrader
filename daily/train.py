@@ -458,11 +458,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     boll_extreme = (val_boll > 0.9) & (predictions > 0) | (val_boll < 0.1) & (predictions < 0)
     confidences = np.where(boll_extreme, 0.0, confidences)
 
-    # VIX panic filter: skip trades when VIX > 35 (crisis regime, model unreliable)
-    val_vix_level = val_clean["vix"].values[:len(predictions)]
-    vix_panic = val_vix_level > 35
-    confidences = np.where(vix_panic, 0.0, confidences)
-
     # Pad to match val_raw length (some rows dropped by dropna)
     full_preds = np.zeros(len(val_raw))
     full_confs = np.zeros(len(val_raw))
