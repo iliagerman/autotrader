@@ -253,15 +253,14 @@ def compute_features(df: pd.DataFrame) -> pd.DataFrame:
 
     # ── Global risk composite: average of available overnight signals ──
     # Combines multiple noisy signals into one cleaner feature
-    # Weighted global risk: europe most recent/relevant, oil least
-    gr_weights = {"europe_return": 0.4, "japan_return": 0.3, "btc_return": 0.2, "oil_return": 0.1}
-    weighted_sum = pd.Series(0.0, index=out.index)
-    total_weight = 0.0
-    for col, w in gr_weights.items():
+    global_signals = []
+    for col in ["europe_return", "japan_return", "btc_return", "oil_return"]:
         if col in out.columns:
-            weighted_sum += out[col].fillna(0) * w
-            total_weight += w
-    out["global_risk"] = weighted_sum / total_weight if total_weight > 0 else 0.0
+            global_signals.append(out[col].fillna(0))
+    if global_signals:
+        out["global_risk"] = sum(global_signals) / len(global_signals)
+    else:
+        out["global_risk"] = 0.0
 
     return out
 
