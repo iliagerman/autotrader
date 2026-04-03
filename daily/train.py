@@ -26,7 +26,7 @@ import time
 
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression, RidgeClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
 from prepare import load_all_data, evaluate_cross_validated
@@ -427,20 +427,12 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         feature_subsets = [s + hourly_indices for s in feature_subsets]
 
     all_proba = []
-    for i, subset_idx in enumerate(feature_subsets):
-        valid_idx_sub = [j for j in subset_idx if j < train_X.shape[1]]
-        if i == 1:  # Use RidgeClassifier for subset 1 (model diversity)
-            m = RidgeClassifier(alpha=50.0, random_state=42)
-            m.fit(train_X[:, valid_idx_sub], train_y)
-            # Convert decision function to probability via sigmoid
-            d = m.decision_function(val_X[:, valid_idx_sub])
-            proba = 1.0 / (1.0 + np.exp(-d))
-            all_proba.append(proba)
-        else:
-            params = {**MODEL_PARAMS}
-            m = LogisticRegression(**params)
-            m.fit(train_X[:, valid_idx_sub], train_y)
-            all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
+    for subset_idx in feature_subsets:
+        valid_idx_sub = [i for i in subset_idx if i < train_X.shape[1]]
+        params = {**MODEL_PARAMS}
+        m = LogisticRegression(**params)
+        m.fit(train_X[:, valid_idx_sub], train_y)
+        all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
     val_proba = np.mean(all_proba, axis=0)
     proba_std = np.std(all_proba, axis=0)
     predictions = np.where(val_proba > 0.5, 1, -1)
