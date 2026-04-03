@@ -46,7 +46,7 @@ HOURLY_EVAL = True  # Enable hourly re-evaluation in backtester
 MODEL_PARAMS = {
     "C": 0.022,  # L2 regularization (slightly looser with noise injection)
     "penalty": "l2",
-    "solver": "lbfgs",
+    "solver": "saga",
     "max_iter": 1000,
     "random_state": 42,
 }
