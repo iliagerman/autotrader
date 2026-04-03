@@ -463,12 +463,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     high_vix = val_vix > 30
     confidences = np.where(high_vix, confidences * 0.5, confidences)
 
-    # Gold safe-haven filter: gold up big = risk-off, dampen bullish bets
-    if "gold_fut_return" in val_clean.columns:
-        val_gold = val_clean["gold_fut_return"].values[:len(predictions)]
-        gold_risk_off = (val_gold > 0.005) & (predictions > 0)  # gold up >0.5% + bullish
-        confidences = np.where(gold_risk_off, confidences * 0.5, confidences)
-
     # Pad to match val_raw length (some rows dropped by dropna)
     full_preds = np.zeros(len(val_raw))
     full_confs = np.zeros(len(val_raw))
