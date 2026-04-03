@@ -471,7 +471,7 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
 
     # Zscore filter: skip only extreme overextension continuation (z > 2.0)
     val_zscore = val_clean["zscore_20d"].values[:len(predictions)]
-    zscore_extreme = (val_zscore > 2.0) & (predictions > 0) | (val_zscore < -2.0) & (predictions < 0)
+    zscore_extreme = (val_zscore > 1.8) & (predictions > 0) | (val_zscore < -1.8) & (predictions < 0)
     confidences = np.where(zscore_extreme, 0.0, confidences)
 
     # Bollinger extremity filter: skip continuation when price at Bollinger band edge
