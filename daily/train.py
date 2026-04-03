@@ -442,7 +442,6 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         hourly_indices = list(range(n_base, len(feature_cols)))
         feature_subsets = [s + hourly_indices for s in feature_subsets]
 
-    # Level-1: Train sub-models on full training data for val predictions
     all_proba = []
     for subset_idx in feature_subsets:
         valid_idx_sub = [i for i in subset_idx if i < train_X.shape[1]]
@@ -450,25 +449,7 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
         m = LogisticRegression(**params)
         m.fit(train_X[:, valid_idx_sub], train_y)
         all_proba.append(m.predict_proba(val_X[:, valid_idx_sub])[:, 1])
-
-    # Level-2: Stacking meta-model trained on inner CV out-of-fold predictions
-    from sklearn.model_selection import KFold
-    meta_train = np.zeros((len(train_y), len(feature_subsets)))
-    kf = KFold(n_splits=3, shuffle=False)
-    for _, (inner_tr, inner_val) in enumerate(kf.split(train_X)):
-        for sub_i, subset_idx in enumerate(feature_subsets):
-            valid_idx_sub = [i for i in subset_idx if i < train_X.shape[1]]
-            m = LogisticRegression(**{**MODEL_PARAMS})
-            m.fit(train_X[inner_tr][:, valid_idx_sub], train_y[inner_tr])
-            meta_train[inner_val, sub_i] = m.predict_proba(
-                train_X[inner_val][:, valid_idx_sub]
-            )[:, 1]
-    meta_model = LogisticRegression(C=1.0, solver="lbfgs", max_iter=1000, random_state=42)
-    meta_model.fit(meta_train, train_y)
-
-    # Apply meta-model to val predictions
-    val_meta = np.column_stack(all_proba)
-    val_proba = meta_model.predict_proba(val_meta)[:, 1]
+    val_proba = np.mean(all_proba, axis=0)
     proba_std = np.std(all_proba, axis=0)
     predictions = np.where(val_proba > 0.5, 1, -1)
     raw_conf = np.abs(val_proba - 0.5) * 2
