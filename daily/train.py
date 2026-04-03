@@ -429,6 +429,12 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     train_X = scaler.fit_transform(train_X)
     val_X = scaler.transform(val_X)
 
+    # Winsorize: clip extreme feature values to reduce outlier influence
+    for i in range(train_X.shape[1]):
+        lo, hi = np.percentile(train_X[:, i], [2, 98])
+        train_X[:, i] = np.clip(train_X[:, i], lo, hi)
+        val_X[:, i] = np.clip(val_X[:, i], lo, hi)
+
     # Diverse feature-subset ensemble: 3 models with different feature groups
     # Each model sees a different subset for genuine prediction diversity
     n_base = 15  # number of base (non-hourly) features
