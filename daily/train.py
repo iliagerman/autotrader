@@ -445,7 +445,7 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     # Gap reversal filter: zero confidence when prediction follows the gap direction
     # (gap > 0 AND predict up) or (gap < 0 AND predict down) → skip these
     val_gaps = val_clean["gap"].values[:len(predictions)]
-    gap_continuation = (val_gaps > 0.0015) & (predictions > 0) | (val_gaps < -0.0025) & (predictions < 0)
+    gap_continuation = (val_gaps > 0.002) & (predictions > 0) | (val_gaps < -0.002) & (predictions < 0)
     confidences = np.where(gap_continuation, 0.0, confidences)
 
     # Zscore filter: skip only extreme overextension continuation (z > 2.0)
