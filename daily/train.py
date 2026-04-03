@@ -415,6 +415,10 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     feature_cols = [c for c in feature_cols if c in train_featured.columns]
 
     train_clean = train_featured.dropna(subset=feature_cols)
+    # Use only the most recent training data — older patterns may be stale
+    MAX_TRAIN_DAYS = 1500
+    if len(train_clean) > MAX_TRAIN_DAYS:
+        train_clean = train_clean.iloc[-MAX_TRAIN_DAYS:].reset_index(drop=True)
     val_clean = val_featured.dropna(subset=feature_cols)
 
     if len(train_clean) < 50 or len(val_clean) < 1:
