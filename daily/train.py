@@ -399,6 +399,9 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     feature_cols = [c for c in feature_cols if c in train_featured.columns]
 
     train_clean = train_featured.dropna(subset=feature_cols)
+    # Restrict to most recent 750 training days (~3 years) to reduce old regime noise
+    if len(train_clean) > 750:
+        train_clean = train_clean.iloc[-750:]
     val_clean = val_featured.dropna(subset=feature_cols)
 
     if len(train_clean) < 50 or len(val_clean) < 1:
