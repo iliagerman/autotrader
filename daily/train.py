@@ -445,7 +445,7 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     # VIX-adaptive gap filter: wider threshold in high vol, tighter in calm
     val_gaps = val_clean["gap"].values[:len(predictions)]
     val_vix = val_clean["vix"].values[:len(predictions)]
-    gap_threshold = 0.002 * np.clip(val_vix / 15.0, 0.5, 2.0)  # 0.1% to 0.4%
+    gap_threshold = 0.002 * np.clip(val_vix / 20.0, 0.5, 2.0)  # 0.1% to 0.4%
     gap_continuation = (val_gaps > gap_threshold) & (predictions > 0) | (val_gaps < -gap_threshold) & (predictions < 0)
     confidences = np.where(gap_continuation, 0.0, confidences)
 
