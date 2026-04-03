@@ -459,6 +459,10 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     boll_extreme = (val_boll > 0.9) & (predictions > 0) | (val_boll < 0.1) & (predictions < 0)
     confidences = np.where(boll_extreme, 0.0, confidences)
 
+    # Mean reversion confidence boost: amplify counter-gap predictions
+    mean_reversion = (val_gaps > 0.001) & (predictions < 0) | (val_gaps < -0.001) & (predictions > 0)
+    confidences = np.where(mean_reversion, confidences * 1.3, confidences)
+
     # VIX crisis dampening: reduce position size in extreme volatility
     high_vix = val_vix > 30
     confidences = np.where(high_vix, confidences * 0.5, confidences)
