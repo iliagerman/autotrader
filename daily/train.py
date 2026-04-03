@@ -438,15 +438,9 @@ def train_and_predict(train_raw: pd.DataFrame, val_raw: pd.DataFrame, hour: int 
     predictions = np.where(val_proba > 0.5, 1, -1)
     raw_conf = np.abs(val_proba - 0.5) * 2
     # Reduce confidence when models disagree (std > 0.05 starts reducing)
-    agreement_factor = np.clip(1.0 - proba_std * 10, 0.0, 1.0)
+    agreement_factor = np.clip(1.0 - proba_std * 15, 0.0, 1.0)
     confidences = raw_conf * agreement_factor
     confidences = np.where(confidences >= CONFIDENCE_THRESHOLD, confidences, 0.0)
-
-    # Gap reversal filter: zero confidence when prediction follows the gap direction
-    # (gap > 0 AND predict up) or (gap < 0 AND predict down) → skip these
-    val_gaps = val_clean["gap"].values[:len(predictions)]
-    gap_continuation = (val_gaps > 0.003) & (predictions > 0) | (val_gaps < -0.003) & (predictions < 0)
-    confidences = np.where(gap_continuation, 0.0, confidences)
 
     # Zscore filter: skip only extreme overextension continuation (z > 2.0)
     val_zscore = val_clean["zscore_20d"].values[:len(predictions)]
