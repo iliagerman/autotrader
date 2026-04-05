@@ -278,9 +278,8 @@ def run_hourly_backtest(
     """
     Multi-hour backtest: try each hour in sequence, enter on first confident signal.
 
-    Unlike run_backtest() which takes pre-computed predictions, this calls
-    train_predict_fn(train, val_row, hour) at each hour to get hour-specific
-    predictions with intraday features.
+    Pre-computes predictions for the entire validation set at each hour (one model
+    training per hour), then iterates through days to pick the first confident signal.
 
     Args:
         daily_data: validation DataFrame (one row per day)
@@ -300,6 +299,14 @@ def run_hourly_backtest(
     pos_pct = position_pct or IRON_LAWS.max_position_pct
     pos_cap = position_cap or IRON_LAWS.max_position_dollars
 
+    # Batch predict: train once per hour, predict entire val set
+    hourly_preds = {}
+    hourly_confs = {}
+    for hour in hours:
+        preds, confs = train_predict_fn(train_data, daily_data, hour)
+        hourly_preds[hour] = preds
+        hourly_confs[hour] = confs
+
     trades = []
     equity = [bankroll]
     daily_pnl_list = []
@@ -318,15 +325,15 @@ def run_hourly_backtest(
 
             spy_entry = float(row[price_col])
 
-            # Get prediction for this hour
-            val_row = daily_data.iloc[i:i+1].reset_index(drop=True)
-            preds, confs = train_predict_fn(train_data, val_row, hour)
+            # Use pre-computed predictions
+            preds = hourly_preds[hour]
+            confs = hourly_confs[hour]
 
-            if len(preds) == 0 or confs[0] < conf_threshold:
+            if i >= len(preds) or confs[i] < conf_threshold:
                 continue
 
-            direction = int(preds[0])
-            confidence = float(confs[0])
+            direction = int(preds[i])
+            confidence = float(confs[i])
 
             # Position sizing
             position_size = min(current_bankroll * pos_pct, pos_cap)

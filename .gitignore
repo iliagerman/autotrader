@@ -1,6 +1,7 @@
 # Environment
 .env
 .env.*
+!.env.example
 *.pem
 
 # Python
@@ -34,6 +35,16 @@ CLAUDE.md
 # OS
 .DS_Store
 Thumbs.db
+
+# Bot artifacts
+bot/logs/
+bot/trade_log.csv
+
+# CatBoost training artifacts
+catboost_info/
+
+# Screenshots (repo assets tracked separately)
+
 
 # Original research doc (not part of the system)
 gemeni_research_results.md
