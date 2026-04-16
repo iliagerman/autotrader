@@ -61,10 +61,21 @@ def now_et() -> datetime:
 
 
 def is_market_open() -> bool:
-    """Check if market is open using Alpaca's clock (handles holidays)."""
+    """Check if market is open using Alpaca's clock + calendar (handles holidays)."""
     try:
+        from alpaca.trading.requests import GetCalendarRequest
         client = _get_trading_client()
-        return client.get_clock().is_open
+        clock = client.get_clock()
+        if not clock.is_open:
+            return False
+        # Double-check: verify today is actually a trading day (catches holidays
+        # where paper trading clock incorrectly reports open)
+        today = now_et().date()
+        calendar = client.get_calendar(GetCalendarRequest(start=today, end=today))
+        if not calendar:
+            logger.warning("No calendar entry for %s — likely a holiday. Skipping.", today)
+            return False
+        return True
     except Exception as e:
         logger.warning("Could not check market clock: %s. Falling back to time check.", e)
         t = now_et()
@@ -193,6 +204,25 @@ def place_trade(direction: int, bankroll: float) -> dict | None:
         return None
 
 
+def get_remaining_day_trades() -> int:
+    """Return the number of day trades still allowed in the current 5-day rolling window.
+
+    Alpaca's PDT protection blocks accounts under $25K from making 4+ day trades
+    in 5 business days. A day trade = buying and selling the same security same day.
+    """
+    PDT_LIMIT = 4
+    try:
+        client = _get_trading_client()
+        account = client.get_account()
+        used = int(account.daytrade_count)
+        remaining = max(PDT_LIMIT - used, 0)
+        logger.info("PDT status: %d/%d day trades used, %d remaining", used, PDT_LIMIT, remaining)
+        return remaining
+    except Exception as e:
+        logger.warning("Could not fetch day trade count: %s. Assuming 0 remaining (safe default).", e)
+        return 0
+
+
 def close_all_positions() -> list[dict]:
     client = _get_trading_client()
     positions = client.get_all_positions()
@@ -273,6 +303,16 @@ def run_trading_session() -> None:
                 IRON_LAWS.max_position_dollars, IRON_LAWS.max_position_pct * 100)
     logger.info("  Max trades/day:    %d", IRON_LAWS.max_trades_per_day)
 
+    # Check for stale positions from a previous session (e.g., service restart)
+    try:
+        client = _get_trading_client()
+        positions = client.get_all_positions()
+        if positions:
+            logger.warning("STALE POSITIONS from previous session — closing %d position(s):", len(positions))
+            for pos in positions:
+                logger.warning("  %s qty=%s avg_entry=$%s", pos.symbol, pos.qty, pos.avg_entry_price)
+    except Exception:
+        pass
     logger.info("Closing any existing positions before session...")
     close_all_positions()
     trades_today = 0
@@ -296,6 +336,13 @@ def run_trading_session() -> None:
 
         if trades_today >= IRON_LAWS.max_trades_per_day:
             logger.info("Max trades (%d) reached. Waiting for close.", IRON_LAWS.max_trades_per_day)
+            break
+
+        # PDT guard: each buy+sell cycle = 1 day trade.
+        # We need at least 1 remaining to open AND close a new position same-day.
+        remaining_dt = get_remaining_day_trades()
+        if remaining_dt < 1:
+            _log_decision("NO TRADE", "PDT limit reached — no day trades remaining", {})
             break
 
         # Close existing position before new trade

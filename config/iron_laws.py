@@ -27,7 +27,7 @@ class IronLaws:
     no_trade_on_fomc: bool = True  # Skip FOMC announcement days
 
     # Daily limits
-    max_trades_per_day: int = 3  # Max 3 trades per day
+    max_trades_per_day: int = 2  # Max 2 trades per day
     max_daily_loss_pct: float = -0.05  # Stop trading if down 5% for the day
 
     # Options-specific

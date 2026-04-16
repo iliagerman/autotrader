@@ -56,11 +56,22 @@ def now_et() -> datetime:
 
 
 def is_market_open() -> bool:
-    """Check if market is open using Alpaca's clock (handles holidays)."""
+    """Check if market is open using Alpaca's clock + calendar (handles holidays)."""
     try:
         from alpaca.trading.client import TradingClient
+        from alpaca.trading.requests import GetCalendarRequest
         client = TradingClient(ALPACA.api_key, ALPACA.secret_key, paper=True)
-        return client.get_clock().is_open
+        clock = client.get_clock()
+        if not clock.is_open:
+            return False
+        # Double-check: verify today is actually a trading day (catches holidays
+        # where paper trading clock incorrectly reports open)
+        today = now_et().date()
+        calendar = client.get_calendar(GetCalendarRequest(start=today, end=today))
+        if not calendar:
+            logger.warning("No calendar entry for %s — likely a holiday. Skipping.", today)
+            return False
+        return True
     except Exception as e:
         logger.warning("Could not check market clock: %s. Falling back to time check.", e)
         t = now_et()
@@ -347,6 +358,17 @@ def run_trading_session() -> None:
         _log_decision("NO TRADE", f"Weekend (day={t.strftime('%A')})", {})
         return
 
+    # Check for stale positions from a previous session (e.g., service restart)
+    try:
+        from alpaca.trading.client import TradingClient
+        client = TradingClient(ALPACA.api_key, ALPACA.secret_key, paper=True)
+        positions = client.get_all_positions()
+        if positions:
+            logger.warning("STALE POSITIONS from previous session — closing %d position(s):", len(positions))
+            for pos in positions:
+                logger.warning("  %s qty=%s avg_entry=$%s", pos.symbol, pos.qty, pos.avg_entry_price)
+    except Exception:
+        pass
     logger.info("Closing any existing positions before session...")
     close_all_positions()
 
@@ -411,6 +433,20 @@ def run_trading_session() -> None:
 
         logger.info("ORDER PLACED: %s %s x%s @ ~$%.2f",
                      entry["type"].upper(), entry["symbol"], entry["qty"], entry["estimated_price"])
+
+        # Verify the order actually resulted in a position (guards against
+        # orders placed when market is unexpectedly closed)
+        time.sleep(5)
+        try:
+            positions = client.get_all_positions()
+            if not positions:
+                logger.warning("ORDER placed but NO POSITION found after 5s — order may not have filled. Skipping hold.")
+                log_trade(None, [], metadata)
+                entry = None
+                continue
+        except Exception:
+            pass  # If check fails, proceed with hold as normal
+
         logger.info("Holding position until 3:00 PM ET...")
         break  # Trade placed — stop evaluating, hold until close
 
