@@ -370,7 +370,7 @@ def train_and_predict(train_raw, val_raw):
         max_depth=3,
         num_leaves=8,
         min_child_samples=20,
-        reg_alpha=2.0,
+        reg_alpha=1.5,
         reg_lambda=4.0,
         learning_rate=0.02,
         subsample=0.8,
