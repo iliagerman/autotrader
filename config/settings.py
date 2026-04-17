@@ -50,6 +50,16 @@ class AlpacaSettings:
 
 
 @dataclass(frozen=True)
+class PolygonSettings:
+    """Polygon.io API — historical SPY option chain for realistic backtests."""
+    api_key: str = field(default_factory=lambda: os.getenv("POLYGON_API_KEY", ""))
+
+    @property
+    def is_configured(self) -> bool:
+        return bool(self.api_key)
+
+
+@dataclass(frozen=True)
 class ModelSettings:
     # Target instrument
     symbol: str = "SPY"
@@ -95,6 +105,8 @@ ALPACA_INTRADAY = AlpacaSettings(
     api_key=os.getenv("INTRA_ALPACA_API_KEY", ""),
     secret_key=os.getenv("INTRA_ALPACA_SECRET_KEY", ""),
 )
+
+POLYGON = PolygonSettings()
 
 MODEL = ModelSettings()
 RATCHET = RatchetSettings()
